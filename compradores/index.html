@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Compradores nos grupos</title>
+<meta name="theme-color" content="#0b3d35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+html,body{margin:0;height:100%;background:#0b3d35;color:#fff;font:16px/1.5 system-ui,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}
+a{color:#25d366}
+main{min-height:100%;display:grid;place-items:center;padding:24px;box-sizing:border-box;text-align:center}
+img{width:88px;height:88px;border-radius:22px}
+h1{font-size:24px;margin:14px 0 6px;color:#fff}
+p{color:#cfe3dd;max-width:360px;margin:8px auto}
+input{width:100%;max-width:360px;box-sizing:border-box;padding:12px;border:1px solid #ece6e8;border-radius:10px;font:inherit;margin-top:8px}
+button{margin-top:12px;background:#25d366;color:#0b3d35;border:0;font:inherit;font-weight:600;padding:12px 24px;border-radius:10px}
+.erro{color:#c0392b}
+</style>
+</head>
+<body>
+<main id="tela">
+<div>
+<img src="icons/icon-192.png" alt="">
+<h1>Compradores nos grupos</h1>
+<div id="config" hidden>
+<p>Cole o link do painel (o link do App da Web do Apps Script, que termina em <b>/exec</b>). Só é preciso fazer isso uma vez neste aparelho.</p>
+<input id="link" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+<p id="erro" class="erro" hidden>O link precisa começar com https://script.google.com/ e terminar em /exec.</p>
+<button id="salvar">Abrir o painel</button>
+</div>
+<p id="carregando" hidden>Abrindo…</p>
+<p id="direto" hidden>Não abriu? <a id="linkdireto" href="#" target="_blank" rel="noopener">Abrir o painel direto no navegador</a> e entre na sua conta Google; depois volte aqui.</p>
+</div>
+</main>
+<iframe id="app" title="Compradores nos grupos" allow="clipboard-write"></iframe>
+<script>
+// Link fixo do painel (preencher aqui deixa o atalho pronto para qualquer aparelho).
+var LINK_PADRAO = 'https://script.google.com/macros/s/AKfycbxF5cjsW45WMGuGgJ7jD3mDrWPsQjSOVtqPx7BIxDoB7Z6Jcn_Vj-swBgNNXLEZmpR-Dw/exec';
+var CHAVE = 'compradores_link_app';
+function valido(u){ return /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(u); }
+function abrir(u){
+  document.getElementById('carregando').hidden = false;
+  var f = document.getElementById('app');
+  f.onload = function(){ f.style.display = 'block'; document.getElementById('tela').style.display = 'none'; };
+  f.src = u;
+  document.getElementById('linkdireto').href = u;
+  setTimeout(function(){ document.getElementById('direto').hidden = false; }, 8000);
+}
+var q = new URLSearchParams(location.search).get('app');
+if (q && valido(q)) { localStorage.setItem(CHAVE, q); history.replaceState(null, '', location.pathname); }
+var link = LINK_PADRAO || localStorage.getItem(CHAVE);
+if (link && valido(link)) abrir(link);
+else document.getElementById('config').hidden = false;
+document.getElementById('salvar').onclick = function(){
+  var u = document.getElementById('link').value.trim();
+  if (!valido(u)) { document.getElementById('erro').hidden = false; return; }
+  localStorage.setItem(CHAVE, u); document.getElementById('config').hidden = true; abrir(u);
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
