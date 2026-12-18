@@ -2,30 +2,65 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Painel de aplicativos</title>
 <meta name="theme-color" content="#1240e0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1240e0;color:#fff;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1240e0;color:#fff;font:17px/1.5 system-ui,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}
+main{min-height:100%;display:grid;place-items:center;padding:24px;box-sizing:border-box;text-align:center}
 img{width:96px;height:96px;border-radius:22px}
 h1{font-size:28px;margin:16px 0 8px}
-a{display:inline-block;margin-top:16px;background:#fff;color:#1240e0;font-weight:700;padding:14px 28px;border-radius:10px;text-decoration:none}
-p{opacity:.85;max-width:340px;margin:8px auto}
+p{opacity:.9;max-width:360px;margin:8px auto}
+input{width:100%;max-width:360px;box-sizing:border-box;padding:12px;border:0;border-radius:10px;font:inherit;margin-top:8px}
+button{margin-top:12px;background:#fff;color:#1240e0;border:0;font:inherit;font-weight:700;padding:14px 28px;border-radius:10px}
+.erro{color:#ffd2d2}
 </style>
 </head>
 <body>
-<main>
+<main id="tela">
+<div>
 <img src="icons/icon-192.png" alt="">
 <h1>Painel de aplicativos</h1>
-<p>Abre o seu painel no Claude. É preciso estar logado na sua conta.</p>
-<a href="https://claude.ai/artifact/XupYH1mWNnELQDTedR3Wk3" rel="noopener">Abrir painel</a>
+<div id="config" hidden>
+<p>Cole o link do painel (o link do App da Web do Apps Script, que termina em <b>/exec</b>). Só é preciso fazer isso uma vez neste aparelho.</p>
+<input id="link" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+<p id="erro" class="erro" hidden>O link precisa começar com https://script.google.com/ e terminar em /exec.</p>
+<button id="salvar">Abrir o painel</button>
+<p><a href="https://claude.ai/artifact/XupYH1mWNnELQDTedR3Wk3" style="color:#fff">Ainda não tenho o link: abrir o painel antigo no Claude</a></p>
+</div>
+<p id="carregando" hidden>Abrindo…</p>
+</div>
 </main>
+<iframe id="app" title="Painel de aplicativos" allow="clipboard-write"></iframe>
 <script>
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-if(matchMedia('(display-mode: standalone)').matches)location.href='https://claude.ai/artifact/XupYH1mWNnELQDTedR3Wk3';
+// Link fixo do painel (preencher aqui deixa o atalho pronto para qualquer aparelho).
+var LINK_PADRAO = '';
+var CHAVE = 'painel_link_app';
+function valido(u){ return /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(u); }
+function abrir(u){
+  document.getElementById('carregando').hidden = false;
+  var f = document.getElementById('app');
+  f.onload = function(){ f.style.display = 'block'; document.getElementById('tela').style.display = 'none'; };
+  f.src = u;
+}
+var q = new URLSearchParams(location.search).get('app');
+if (q && valido(q)) { localStorage.setItem(CHAVE, q); history.replaceState(null, '', location.pathname); }
+var link = LINK_PADRAO || localStorage.getItem(CHAVE);
+if (link && valido(link)) abrir(link);
+else document.getElementById('config').hidden = false;
+document.getElementById('salvar').onclick = function(){
+  var u = document.getElementById('link').value.trim();
+  if (!valido(u)) { document.getElementById('erro').hidden = false; return; }
+  localStorage.setItem(CHAVE, u); document.getElementById('config').hidden = true; abrir(u);
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
