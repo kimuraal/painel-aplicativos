@@ -102,24 +102,37 @@ function hash_(s) {
   return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s));
 }
 
+// Contadores e códigos ficam nas Propriedades do script (mais confiável que o cache).
+function ler_(k) { return JSON.parse(PropertiesService.getScriptProperties().getProperty(k) || 'null'); }
+function gravar_(k, v) { PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(v)); }
+function apagar_(k) { PropertiesService.getScriptProperties().deleteProperty(k); }
+
+/* Soma 1 no contador e diz se passou do limite na janela de tempo. */
 function contar_(chave, max, segundos) {
-  var c = CacheService.getScriptCache();
-  var n = Number(c.get(chave) || 0) + 1;
-  c.put(chave, String(n), segundos);
-  return n > max;
+  var agora = Date.now();
+  var c = ler_(chave);
+  if (!c || c.ate < agora) c = { n: 0, ate: agora + segundos * 1000 };
+  c.n++;
+  gravar_(chave, c);
+  return c.n > max;
+}
+
+function bloqueado_(chave, max) {
+  var c = ler_(chave);
+  return !!(c && c.ate > Date.now() && c.n >= max);
 }
 
 function pedirCodigo() {
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    if (contar_('pedidos', 3, 600)) throw new Error('Muitos pedidos de código. Espere 10 minutos.');
+    if (contar_('PEDIDOS', 5, 600)) throw new Error('Muitos pedidos de código. Espere 10 minutos.');
     var codigo = String(Math.floor(100000 + Math.random() * 900000));
-    var c = CacheService.getScriptCache();
-    // Guarda os 3 últimos códigos: se chegarem dois e-mails, qualquer um serve.
-    var lista = JSON.parse(c.get('codigos') || '[]');
-    lista.unshift(hash_(codigo));
-    c.put('codigos', JSON.stringify(lista.slice(0, 3)), 600);
-    c.remove('erros');
+    var agora = Date.now();
+    // Guarda os 3 últimos códigos, cada um vale 10 minutos: se chegarem dois e-mails, qualquer um serve.
+    var lista = (ler_('CODIGOS') || []).filter(function (x) { return x.ate > agora; });
+    lista.unshift({ h: hash_(codigo), ate: agora + 600000 });
+    gravar_('CODIGOS', lista.slice(0, 3));
+    apagar_('ERROS');
     var email = Session.getEffectiveUser().getEmail();
     MailApp.sendEmail(email, 'Código do Painel de aplicativos: ' + codigo,
       'Seu código de acesso ao Painel de aplicativos é ' + codigo + '.\n\nEle vale por 10 minutos. Se não foi você, ignore este e-mail.');
@@ -131,14 +144,21 @@ function pedirCodigo() {
 function entrar(codigo) {
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    var c = CacheService.getScriptCache();
-    if (Number(c.get('erros') || 0) >= 5) throw new Error('Muitas tentativas erradas. Peça um código novo daqui a 10 minutos.');
-    var lista = JSON.parse(c.get('codigos') || '[]');
-    if (lista.indexOf(hash_(String(codigo || '').replace(/\D/g, ''))) < 0) {
-      contar_('erros', 5, 600);
-      throw new Error('Código errado ou vencido.');
+    if (bloqueado_('ERROS', 5)) throw new Error('Muitas tentativas erradas. Espere 10 minutos e peça um código novo.');
+    var agora = Date.now();
+    var lista = (ler_('CODIGOS') || []).filter(function (x) { return x.ate > agora; });
+    var digitado = String(codigo == null ? '' : codigo).replace(/\D/g, '');
+    if (!lista.length) {
+      console.log('entrar: nenhum código válido guardado');
+      throw new Error('Este código já venceu ou já foi usado. Toque em "Enviar outro código".');
     }
-    c.remove('codigos'); c.remove('erros');
+    var h = hash_(digitado);
+    if (!lista.some(function (x) { return x.h === h; })) {
+      contar_('ERROS', 5, 600);
+      console.log('entrar: código não confere (' + digitado.length + ' dígitos, ' + lista.length + ' códigos válidos)');
+      throw new Error('Código não confere. Use o número do e-mail mais recente.');
+    }
+    apagar_('CODIGOS'); apagar_('ERROS');
     var token = Utilities.getUuid() + Utilities.getUuid();
     var props = PropertiesService.getScriptProperties();
     var sessoes = JSON.parse(props.getProperty('SESSOES') || '{}');

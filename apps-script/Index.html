@@ -70,6 +70,7 @@ form input:disabled{opacity:.5;cursor:not-allowed}
 <input id="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Código">
 <button class="pri" id="entrar" type="button">Entrar</button><button id="denovo" type="button">Enviar outro código</button></div>
 <p id="lerro" class="erro" hidden></p>
+<p style="font-size:12px;opacity:.6">versão 3</p>
 </div></section>
 
 <div id="painel" hidden>
@@ -134,7 +135,7 @@ new MutationObserver(function(){document.querySelectorAll('.stack td:not([data-l
 
 /* ---------- Login ---------- */
 function mostrarLogin(){$('painel').hidden=true;$('login').hidden=false;$('l1').hidden=false;$('l2').hidden=true;$('lerro').hidden=true}
-function erroLogin(e){$('lerro').textContent=msg(e);$('lerro').hidden=false}
+function erroLogin(e){if($('login').hidden)return;$('lerro').textContent=msg(e);$('lerro').hidden=false}
 function pedir(btn){btn.disabled=true;$('lerro').hidden=true;api('pedirCodigo').then(function(email){$('l1').hidden=true;$('l2').hidden=false;$('l2t').textContent='Digite o código que enviamos para '+email+'. Ele vale por 10 minutos.';$('cod').value='';$('cod').focus()}).catch(erroLogin).then(function(){btn.disabled=false})}
 $('pedir').onclick=function(){pedir(this)};
 $('denovo').onclick=function(){pedir(this)};
