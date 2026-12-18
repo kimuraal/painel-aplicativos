@@ -70,7 +70,7 @@ form input:disabled{opacity:.5;cursor:not-allowed}
 <input id="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Código">
 <button class="pri" id="entrar" type="button">Entrar</button><button id="denovo" type="button">Enviar outro código</button></div>
 <p id="lerro" class="erro" hidden></p>
-<p style="font-size:12px;opacity:.6">versão 3</p>
+<p style="font-size:12px;opacity:.6">versão 4</p>
 </div></section>
 
 <div id="painel" hidden>
@@ -125,7 +125,7 @@ function setToken(t){memToken=t||'';try{t?localStorage.setItem(CHAVE,t):localSto
 // Chama uma função do servidor e devolve uma Promise.
 function api(fn){var args=[].slice.call(arguments,1);return new Promise(function(ok,no){var r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);r[fn].apply(r,args)})}
 function msg(e){return String(e&&e.message||e).replace(/^Error:\s*/,'').replace(/^Exception:\s*/,'')}
-function falhou(e){if(/LOGIN/.test(msg(e))){setToken('');mostrarLogin();return true}toast('Erro: '+msg(e));return false}
+function falhou(e){if(/LOGIN/.test(msg(e))){setToken('');mostrarLogin();erroLogin('Seu acesso não foi aceito ou venceu. Peça um código novo.');return true}toast('Erro: '+msg(e));return false}
 
 var apps=[],editId=null,lastDel=null,loaded=false;
 $('fs').innerHTML+=ST.map(function(s){return '<option>'+s+'</option>'}).join('');

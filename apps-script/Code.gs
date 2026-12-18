@@ -150,7 +150,7 @@ function entrar(codigo) {
     var digitado = String(codigo == null ? '' : codigo).replace(/\D/g, '');
     if (!lista.length) {
       console.log('entrar: nenhum código válido guardado');
-      throw new Error('Este código já venceu ou já foi usado. Toque em "Enviar outro código".');
+      throw new Error('Este código já venceu. Toque em "Enviar outro código".');
     }
     var h = hash_(digitado);
     if (!lista.some(function (x) { return x.h === h; })) {
@@ -158,7 +158,8 @@ function entrar(codigo) {
       console.log('entrar: código não confere (' + digitado.length + ' dígitos, ' + lista.length + ' códigos válidos)');
       throw new Error('Código não confere. Use o número do e-mail mais recente.');
     }
-    apagar_('CODIGOS'); apagar_('ERROS');
+    // O código continua valendo até vencer: se a tela mandar duas vezes, a segunda também entra.
+    apagar_('ERROS');
     var token = Utilities.getUuid() + Utilities.getUuid();
     var props = PropertiesService.getScriptProperties();
     var sessoes = JSON.parse(props.getProperty('SESSOES') || '{}');
