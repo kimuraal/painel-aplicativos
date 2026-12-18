@@ -48,8 +48,17 @@ function abrir(u){
   document.getElementById('carregando').hidden = false;
   var f = document.getElementById('app');
   f.onload = function(){ f.style.display = 'block'; document.getElementById('tela').style.display = 'none'; };
-  f.src = u;
+  var t = '';
+  try { t = localStorage.getItem('painel_token') || ''; } catch (e) {}
+  f.src = /^[0-9a-f-]{72}$/.test(t) ? u + '?t=' + t : u;
 }
+// O painel avisa quando entra ou sai; o atalho guarda o acesso para a próxima vez.
+window.addEventListener('message', function(e){
+  if (!/^https:\/\/[\w-]+(\.[\w-]+)*\.googleusercontent\.com$/.test(e.origin) && e.origin !== 'https://script.google.com') return;
+  var d = e.data || {};
+  if (d.painel !== 'token') return;
+  try { /^[0-9a-f-]{72}$/.test(d.t || '') ? localStorage.setItem('painel_token', d.t) : localStorage.removeItem('painel_token'); } catch (err) {}
+});
 var q = new URLSearchParams(location.search).get('app');
 if (q && valido(q)) { localStorage.setItem(CHAVE, q); history.replaceState(null, '', location.pathname); }
 var link = LINK_PADRAO || localStorage.getItem(CHAVE);

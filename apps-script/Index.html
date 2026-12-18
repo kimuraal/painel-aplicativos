@@ -62,7 +62,7 @@ form input:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:600px){form{grid-template-columns:1fr}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tr.row{border-bottom:1px solid var(--line)}}
 </style>
 </head>
-<body>
+<body data-t="<?= tokenInicial ?>">
 <section id="login" hidden><div class="box">
 <h1>Painel de aplicativos</h1>
 <div id="l1"><p>Para entrar, enviamos um código para o seu e-mail.</p><button class="pri" id="pedir" type="button">Enviar código</button></div>
@@ -115,8 +115,11 @@ function brl(n){return Number(n||0).toLocaleString('pt-BR',{style:'currency',cur
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fmtD(s){return s?s.split('-').reverse().join('/'):''}
 function days(s){return s?Math.round((new Date(today()+'T00:00')-new Date(s+'T00:00'))/864e5):null}
-function token(){try{return localStorage.getItem(CHAVE)||''}catch(e){return ''}}
-function setToken(t){try{t?localStorage.setItem(CHAVE,t):localStorage.removeItem(CHAVE)}catch(e){}}
+// O acesso fica na memória e, quando o navegador deixa, também guardado no aparelho.
+// O atalho do GitHub também guarda uma cópia e a devolve ao abrir.
+var memToken=document.body.getAttribute('data-t')||'';
+function token(){if(memToken)return memToken;try{return localStorage.getItem(CHAVE)||''}catch(e){return ''}}
+function setToken(t){memToken=t||'';try{t?localStorage.setItem(CHAVE,t):localStorage.removeItem(CHAVE)}catch(e){}try{window.top.postMessage({painel:'token',t:memToken},'https://kimuraal.github.io')}catch(e){}}
 
 // Chama uma função do servidor e devolve uma Promise.
 function api(fn){var args=[].slice.call(arguments,1);return new Promise(function(ok,no){var r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);r[fn].apply(r,args)})}
@@ -135,7 +138,7 @@ function erroLogin(e){$('lerro').textContent=msg(e);$('lerro').hidden=false}
 function pedir(btn){btn.disabled=true;$('lerro').hidden=true;api('pedirCodigo').then(function(email){$('l1').hidden=true;$('l2').hidden=false;$('l2t').textContent='Digite o código que enviamos para '+email+'. Ele vale por 10 minutos.';$('cod').value='';$('cod').focus()}).catch(erroLogin).then(function(){btn.disabled=false})}
 $('pedir').onclick=function(){pedir(this)};
 $('denovo').onclick=function(){pedir(this)};
-function entrar(){var b=$('entrar');var c=$('cod').value.replace(/\D/g,'');if(c.length!==6){erroLogin('O código tem 6 números.');return}b.disabled=true;$('lerro').hidden=true;api('entrar',c).then(function(t){setToken(t);abrirPainel()}).catch(erroLogin).then(function(){b.disabled=false})}
+function entrar(){var b=$('entrar');if(b.disabled)return;var c=$('cod').value.replace(/\D/g,'');if(c.length!==6){erroLogin('O código tem 6 números.');return}b.disabled=true;$('lerro').hidden=true;api('entrar',c).then(function(t){setToken(t);abrirPainel()}).catch(erroLogin).then(function(){b.disabled=false})}
 $('entrar').onclick=entrar;
 $('cod').addEventListener('keydown',function(e){if(e.key==='Enter')entrar()});
 $('cod').addEventListener('input',function(){if(this.value.replace(/\D/g,'').length===6)entrar()});
@@ -178,6 +181,7 @@ $('undo').onclick=function(){if(lastDel){salvar(lastDel.id,lastDel.data);lastDel
 ['q','fs','fu'].forEach(function(id){$(id).addEventListener('input',render)});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&!$('painel').hidden)carregar()});
 
+if(memToken)setToken(memToken);
 if(token())abrirPainel();else mostrarLogin();
 })();
 </script>

@@ -17,8 +17,11 @@ var COBRANCA = ['Mensal', 'Única'];
 var ABA = 'apps';
 var DIAS_SESSAO = 30;
 
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
+function doGet(e) {
+  var t = String((e && e.parameter && e.parameter.t) || '');
+  var tpl = HtmlService.createTemplateFromFile('Index');
+  tpl.tokenInicial = /^[0-9a-f-]{72}$/.test(t) ? t : '';
+  return tpl.evaluate()
     .setTitle('Painel de aplicativos')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
@@ -112,7 +115,10 @@ function pedirCodigo() {
     if (contar_('pedidos', 3, 600)) throw new Error('Muitos pedidos de código. Espere 10 minutos.');
     var codigo = String(Math.floor(100000 + Math.random() * 900000));
     var c = CacheService.getScriptCache();
-    c.put('codigo', hash_(codigo), 600);
+    // Guarda os 3 últimos códigos: se chegarem dois e-mails, qualquer um serve.
+    var lista = JSON.parse(c.get('codigos') || '[]');
+    lista.unshift(hash_(codigo));
+    c.put('codigos', JSON.stringify(lista.slice(0, 3)), 600);
     c.remove('erros');
     var email = Session.getEffectiveUser().getEmail();
     MailApp.sendEmail(email, 'Código do Painel de aplicativos: ' + codigo,
@@ -127,12 +133,12 @@ function entrar(codigo) {
   try {
     var c = CacheService.getScriptCache();
     if (Number(c.get('erros') || 0) >= 5) throw new Error('Muitas tentativas erradas. Peça um código novo daqui a 10 minutos.');
-    var certo = c.get('codigo');
-    if (!certo || hash_(String(codigo || '').trim()) !== certo) {
+    var lista = JSON.parse(c.get('codigos') || '[]');
+    if (lista.indexOf(hash_(String(codigo || '').replace(/\D/g, ''))) < 0) {
       contar_('erros', 5, 600);
       throw new Error('Código errado ou vencido.');
     }
-    c.remove('codigo'); c.remove('erros');
+    c.remove('codigos'); c.remove('erros');
     var token = Utilities.getUuid() + Utilities.getUuid();
     var props = PropertiesService.getScriptProperties();
     var sessoes = JSON.parse(props.getProperty('SESSOES') || '{}');
